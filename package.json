@@ -1,0 +1,52 @@
+{
+  "name": "dsh-remote",
+  "version": "0.3.0",
+  "description": "DeepSeek Harness 远程访问：局域网 HTTP、HTTPS 与 Nginx 反向代理、密码保护、IP 黑名单和 TOTP 双重验证。",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib",
+    "locale",
+    "icon.svg",
+    "cordis.patch.yml",
+    "README.md",
+    "docs"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-settings"
+      ]
+    }
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 test/*.test.mjs",
+    "check": "node --check index.js && node --check client.js && node --check lib/security.js && node --check lib/gateway.js && node --check lib/network.js && node --check lib/activity.js && node --check lib/settings.js && node --check lib/errors.js",
+    "prepack": "npm run check",
+    "test:harness": "node --test test/harness.integration.mjs"
+  },
+  "dependencies": {
+    "qrcode": "1.5.4"
+  },
+  "devDependencies": {
+    "jsqr": "1.4.0",
+    "pngjs": "7.0.0"
+  }
+}
