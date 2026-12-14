@@ -41,7 +41,8 @@ test('isolated real Harness Web profile loads plugin and authenticates through H
   const localCookie = boot.headers.getSetCookie().map(c => c.split(';')[0]).join('; ')
   const admin = async body => {
     const res = await fetch(local + '/dsh-remote/admin', { method: body ? 'POST' : 'GET', headers: { cookie: localCookie, origin: local, ...(body ? { 'content-type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) })
-    const value = await res.json(); assert.equal(res.status, 200, JSON.stringify(value)); return value
+    assert.equal(res.status, 200, `Admin ${body?.action ?? 'status'}: HTTP ${res.status}; ${output.split('\n').filter(line => /error|warn|missing|remote\b/i.test(line) && !/token|secret|cookie|password/i.test(line)).slice(-8).join('\n')}`)
+    return res.json()
   }
   const initial = await admin()
   assert.equal(initial.running, false); assert.equal(initial.configured, false)

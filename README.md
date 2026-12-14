@@ -2,9 +2,12 @@
 
 在浏览器中远程使用当前 DeepSeek Harness Web profile，支持局域网免证书 HTTP，以及插件 HTTPS、已有 Nginx 的 HTTPS 反向代理访问、访问密码、IP 黑名单和验证器双重验证。远程登录后拥有当前 Harness 的完整操作权限。
 
+> **兼容性：** 本版仅面向 DeepSeek Harness Web `0.2.1-alpha.5`。在 `0.3.0-rc.2` 上管理接口返回 HTTP 400，请勿强制启用或为此降级现有环境。
+> Requires Harness Web `0.2.1-alpha.5`. Not compatible with `0.3.0-rc.2`. Do not bypass the version check.
+
 ## 安装
 
-打开 DeepSeek Harness 的「插件 → 添加插件」，选择 npm，输入完整包名，安装并启用：
+打开 DeepSeek Harness 的「插件 → 添加插件」，选择 npm，输入完整包名，安装并启用（若 npm 首发尚未同步，可下载本仓库源码并在解压目录运行 `npm ci --ignore-scripts`，再选择「本地目录」）：
 
 ```text
 @jeweis/dsh-remote

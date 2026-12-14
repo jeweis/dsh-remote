@@ -33,7 +33,7 @@ jobs:
 
   publish:
     needs: verify
-    if: github.event.before != '0000000000000000000000000000000000000000' && github.repository == 'jeweis/dsh-remote' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: vars.NPM_TRUSTED_PUBLISHING == 'true' && github.repository == 'jeweis/dsh-remote' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
