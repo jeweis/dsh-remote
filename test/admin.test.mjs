@@ -27,6 +27,29 @@ async function fixture(t, settings) {
   }
   return { request, reject: value => { rejection = value }, dispose: () => effects[0]() }
 }
+test('provider admission keeps remote owners separate from native management', async t => {
+  const home = await mkdtemp(join(tmpdir(), 'dsh-remote-provider-'))
+  t.after(() => rm(home, { recursive: true, force: true }))
+  const effects = []
+  const owner = { id: 'local', principal: { kind: 'owner' }, signal: new AbortController().signal }
+  const remote = { ...owner, id: 'remote', dispose() {} }
+  let provider, route, ready
+  const ctx = {
+    profileContext: { home, name: 'test' }, effect(fn) { effects.push(fn()) },
+    inject(keys, fn) { ready = fn(ctx) },
+    connection: { createPeer: () => remote, authentication: { register(p) { provider = p } } },
+    webServer: { getOrigin: () => 'http://127.0.0.1:3080', register(r) { route = r; return () => {} } },
+  }
+  await apply(ctx); await ready
+  t.after(async () => { for (const dispose of effects.reverse()) await dispose() })
+  assert.equal(route.auth, 'required')
+  assert.equal(provider.authenticate({ headers: new Headers({ cookie: 'dsh-remote-hop=invalid', host: '127.0.0.1:3080' }) }), undefined)
+  for (const [peer, expected] of [[undefined, 403], [remote, 403], [{ ...owner, principal: { kind: 'guest' } }, 403], [owner, 200]]) {
+    const res = { writeHead(status) { this.status = status }, end() {} }
+    await route.handler({ method: 'GET', socket: { remoteAddress: '127.0.0.1' } }, res, peer)
+    assert.equal(res.status, expected)
+  }
+})
 test('management requires native authentication and loopback; lifecycle cleanup rejects requests', async t => {
   const f = await fixture(t)
   for (const code of [401, 403]) { f.reject(code); assert.equal((await f.request()).status, code) }

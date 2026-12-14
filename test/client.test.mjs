@@ -6,7 +6,7 @@ test('client registers one peer settings section, bilingual labels and a disposa
   let plugin, dictionaries, style, appended, removed = false; const registrations = [], disposers = []
   const document = { createElement() { style = { dataset: {}, remove() { removed = true } }; return style }, head: { appendChild(node) { appended = node } } }
   vm.runInNewContext(await readFile(new URL('../client.js', import.meta.url), 'utf8'), {
-    window: { __ModuleLoader__: { load({ id, factory }) { assert.equal(id, 'dsh-remote'); plugin = factory(name => { assert.equal(name, 'react'); return {} }) } } }, document, AbortController, fetch: async () => ({ ok: false }),
+    window: { __ModuleLoader__: { load({ id, factory }) { assert.equal(id, '@jeweis/dsh-remote'); plugin = factory(name => { assert.equal(name, 'react'); return {} }) } } }, document, AbortController, fetch: async () => ({ ok: false }),
   })
   plugin.apply({
     locale: { register(ns, value) { assert.equal(ns, 'dsh-remote'); dictionaries = value; return () => {} }, bind() { return key => dictionaries.zh[key] } },

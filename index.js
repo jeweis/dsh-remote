@@ -1,4 +1,5 @@
 import { join } from 'node:path'
+import { randomBytes } from 'node:crypto'
 import { errorInfo } from './lib/errors.js'
 import { networkStatus, accessQR, qrImage, certificateStatus } from './lib/network.js'
 import { Security, isLoopback } from './lib/security.js'
@@ -19,18 +20,60 @@ export function upstreamCredential(connection, origin) {
   if (!value) throw new Error('Could not initialize Harness browser authentication')
   return value
 }
+// A single-use ticket crosses only the internal loopback hop. A remote
+// browser never receives a native Harness login cookie or a local admin Peer.
+function bridge(ctx, upstream) {
+  const connection = ctx.connection
+  if (typeof connection.requestRejection === 'function') return {
+    cookie: () => upstreamCredential(connection, upstream),
+    reject: req => connection.requestRejection(req),
+  }
+  const remote = connection.createPeer({ principal: { kind: 'owner' } })
+  const tickets = new Map()
+  const host = new URL(upstream).host
+  ctx.effect(() => () => { tickets.clear(); return remote.dispose() })
+  connection.authentication.register({
+    authenticate({ headers, socket, url }) {
+      const cookie = headers.get?.('cookie') ?? headers.cookie
+      const authority = headers.get?.('host') ?? headers.host ?? (url && new URL(url, upstream).host)
+      if (authority !== host || (socket && !isLoopback(socket.remoteAddress))) return
+      const expires = tickets.get(cookie)
+      if (expires === undefined) return
+      tickets.delete(cookie)
+      if (expires > Date.now()) return remote
+    },
+  })
+  return {
+    cookie() {
+      const now = Date.now()
+      for (const [key, expires] of tickets) {
+        if (expires > now && tickets.size < 4096) break
+        tickets.delete(key)
+      }
+      const key = 'dsh-remote-hop=' + randomBytes(32).toString('hex')
+      tickets.set(key, now + 10000)
+      return key
+    },
+    reject: (_, peer) => peer?.principal?.kind === 'owner' && peer.id !== remote.id && !peer.signal.aborted ? undefined : 403,
+  }
+}
 export async function apply(ctx) {
+  if (typeof ctx.connection.requestRejection === 'function') return start(ctx)
+  ctx.inject(['connection.authentication'], start)
+}
+async function start(ctx) {
   if (!ctx.profileContext?.home) throw new Error('A persistent Harness Web profile is required')
   const security = await new Security(join(ctx.profileContext.home, 'dsh-remote', ctx.profileContext.name, 'security.json')).load()
   const upstream = ctx.webServer.getOrigin()
-  const gateway = new Gateway(security, { upstream, upstreamCookie: () => upstreamCredential(ctx.connection, upstream) })
+  const auth = bridge(ctx, upstream)
+  const gateway = new Gateway(security, { upstream, upstreamCookie: auth.cookie })
   let disposed = false, queue = Promise.resolve()
   const status = async () => ({ ...security.status(), running: !!gateway.server, error: gateway.error ? errorInfo(gateway.error) : null,
     network: networkStatus(security.state.settings, !!gateway.server), certificate: await certificateStatus(security.state.settings) })
   const run = work => { const task = queue.then(work); queue = task.catch(() => {}); return task }
   ctx.effect(() => () => { disposed = true; return run(() => gateway.stop()) })
-  ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/dsh-remote/admin', handler: async (req, res) => {
-    const rejection = ctx.connection.requestRejection(req)
+  ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/dsh-remote/admin', auth: 'required', handler: async (req, res, peer) => {
+    const rejection = auth.reject(req, peer)
     if (rejection !== undefined || !isLoopback(req.socket?.remoteAddress)) return json(res, rejection ?? 403, errorInfo('Authenticated local access required'))
     if (disposed) return json(res, 503, errorInfo('Plugin stopping'))
     if (req.method === 'GET') return json(res, 200, await status())

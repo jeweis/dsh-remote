@@ -45,6 +45,7 @@ test('isolated real Harness Web profile loads plugin and authenticates through H
     return res.json()
   }
   const initial = await admin()
+  assert.ok([401, 403].includes((await fetch(local + '/dsh-remote/admin', { headers: { origin: local } })).status))
   assert.equal(initial.running, false); assert.equal(initial.configured, false)
   assert.ok(Array.isArray(initial.network.interfaces)); assert.equal(initial.network.publicDiscovery, 'manual')
   await admin({ action: 'password', password: 'isolated-harness-password' })
@@ -59,6 +60,27 @@ test('isolated real Harness Web profile loads plugin and authenticates through H
   assert.match(index.body, /__ModuleLoader__|<html/)
   assert.equal(index.headers['set-cookie'], undefined)
   assert.equal(index.body.includes('token='), false)
+  assert.ok(!index.body.includes('dsh-remote-hop='))
+  if (process.env.DSH_REMOTE_CHROMIUM) {
+    const { chromium } = await import('playwright-core')
+    const browser = await chromium.launch({ executablePath: process.env.DSH_REMOTE_CHROMIUM })
+    try {
+      for (const [url, auth] of [[remote, cookie], [local, localCookie]]) {
+        const context = await browser.newContext({ ignoreHTTPSErrors: true })
+        const page = await context.newPage(), errors = []
+        page.on('pageerror', error => errors.push(error.name))
+        await context.addCookies(auth.split('; ').map(pair => ({
+          name: pair.split('=')[0], value: pair.slice(pair.indexOf('=') + 1), url, secure: url === remote, httpOnly: true,
+        })))
+        await page.goto(url)
+        await page.getByText(/New session|新建?会话|New chat/i).first().waitFor({ timeout: 10000 })
+        await page.waitForSelector('style[data-plugin="dsh-remote"]', { state: 'attached', timeout: 6000 })
+        await page.waitForFunction(() => /默认工作区|Default workspace/i.test(document.body.innerText), null, { timeout: 6000 })
+        assert.deepEqual(errors, [])
+        await context.close()
+      }
+    } finally { await browser.close() }
+  }
   const api = await https(remote, '/api', { headers: { cookie, origin: remote } })
   assert.notEqual(api.status, 401); assert.notEqual(api.status, 403)
   assert.equal((await https(remote, '/dsh-remote/admin', { headers: { cookie } })).status, 403)

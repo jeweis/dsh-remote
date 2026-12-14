@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-  id: 'dsh-remote',
+  id: '@jeweis/dsh-remote',
   factory(require) {
     const React = require('react'), h = React.createElement
     const { useState, useEffect, useRef, useId } = React
