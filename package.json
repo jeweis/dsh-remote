@@ -1,11 +1,12 @@
 {
-  "name": "dsh-remote",
+  "name": "@jeweis/dsh-remote",
   "version": "0.3.0",
   "description": "DeepSeek Harness 远程访问：局域网 HTTP、HTTPS 与 Nginx 反向代理、密码保护、IP 黑名单和 TOTP 双重验证。",
   "type": "module",
   "license": "MIT",
   "engines": {
-    "node": "^22.19.0 || >=24.0.0"
+    "node": "^22.19.0 || >=24.0.0",
+    "dsh": ">=0.2.1-alpha.5 <0.4.0"
   },
   "exports": {
     ".": "./index.js",
@@ -22,7 +23,7 @@
     "icon.svg",
     "cordis.patch.yml",
     "README.md",
-    "docs"
+    "LICENSE"
   ],
   "dsh": {
     "bundle": {
@@ -48,5 +49,33 @@
   "devDependencies": {
     "jsqr": "1.4.0",
     "pngjs": "7.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jeweis/dsh-remote.git"
+  },
+  "homepage": "https://github.com/jeweis/dsh-remote#readme",
+  "bugs": {
+    "url": "https://github.com/jeweis/dsh-remote/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "remote-access",
+    "totp",
+    "reverse-proxy"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-web-app": ">=0.2.1-alpha.5 <0.4.0"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-web-app": {
+      "optional": true
+    }
   }
 }

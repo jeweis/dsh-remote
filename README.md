@@ -4,9 +4,15 @@
 
 ## 安装
 
-在 Harness 的「插件 → 添加插件」对话框中选择**本地目录**，填写本插件目录，安装并启用。插件无需编译；依赖的二维码库会随插件安装。使用本地开发目录时，先在该目录执行 `npm ci --ignore-scripts`。
+打开 DeepSeek Harness 的「插件 → 添加插件」，选择 npm，输入完整包名，安装并启用：
 
-当前为本地开发版本，尚未发布 npm 包或 GitHub 仓库，因此没有可用的 npm / GitHub 安装目标。不要把包名 `dsh-remote` 当作已发布版本安装。
+```text
+@jeweis/dsh-remote
+```
+
+请保留 `@jeweis/`，不带作用域的同名包是其他项目。如果已安装旧版本地插件，不要同时启用两个版本。首次配置请使用本机入口，在「账号菜单 → 设置 → 远程访问」设置独立密码。建议使用 HTTPS 并启用双重验证。
+
+**English quick start** — Access your existing DeepSeek Harness Web profile from a phone, tablet or another computer. In **Plugins → Add plugin**, install `@jeweis/dsh-remote` from npm. Enable it, then open **Settings → Remote Access** on the host. Set a unique password, configure HTTPS directly or behind a trusted reverse proxy, and enable TOTP before sharing the access URL. Keep the authenticator QR code private. Remote sign-in grants full Harness access, including files and terminals. LAN HTTP is unencrypted; never expose it to the internet.
 
 ## 使用
 
@@ -69,4 +75,4 @@ HTTP 需要显式选择和风险确认，绑定 IP 与所有访问地址必须�
 
 当前针对 **Web profile**；未验收 Desktop。真实异机局域网、公网端口映射和浏览器对实际部署证书的信任需在部署环境验收。
 
-技术实现、测试和边界见 [开发与安全说明](docs/development.md)。
+[源代码](https://github.com/jeweis/dsh-remote) · [开发与安全说明](https://github.com/jeweis/dsh-remote/blob/main/docs/development.md) · [MIT 许可](https://github.com/jeweis/dsh-remote/blob/main/LICENSE)

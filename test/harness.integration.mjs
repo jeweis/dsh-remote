@@ -15,8 +15,9 @@ test('isolated real Harness Web profile loads plugin and authenticates through H
   const home = join(tls.dir, 'home'), profile = join(home, 'profiles', 'remote-test'), cwd = join(tls.dir, 'project')
   await mkdir(join(profile, 'node_modules'), { recursive: true }); await mkdir(cwd)
   await symlink(join(resolve(runtime), 'node_modules', '@deepseek-ai'), join(profile, 'node_modules', '@deepseek-ai'))
-  await symlink(plugin, join(profile, 'node_modules', 'dsh-remote'))
-  await writeFile(join(profile, 'package.json'), JSON.stringify({ name: 'remote-isolated-acceptance', private: true, type: 'module', dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', 'dsh-remote'] } } }))
+  await mkdir(join(profile, 'node_modules', '@jeweis'))
+  await symlink(plugin, join(profile, 'node_modules', '@jeweis', 'dsh-remote'))
+  await writeFile(join(profile, 'package.json'), JSON.stringify({ name: 'remote-isolated-acceptance', private: true, type: 'module', dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@jeweis/dsh-remote'] } } }))
   await writeFile(join(profile, 'cordis.patch.yml'), '[]\n')
   const port = await freePort(), remotePort = await freePort(), local = `http://127.0.0.1:${port}`, remote = `https://127.0.0.1:${remotePort}`
   const env = { PATH: process.env.PATH, HOME: join(tls.dir, 'user'), DSH_HOME: home, DSH_AGENTS_HOME: join(tls.dir, 'agents'), DSH_TELEMETRY_DISABLED: '1', BROWSER: 'none', LANG: 'en_US.UTF-8', TMPDIR: tls.dir }
